@@ -94,6 +94,24 @@ function begin(id){
  if(timer&&timer.id!==id){toast('Finish the current session before switching topics.');return go('study')}
  const {name,b,m,subject,status,source,url,task}=plannedTopic(id);timer=timer||{id,start:Date.now(),ms:0,block:{id,name,b,m,subject,status,source,url,task}};storeTimer();go('study')
 }
+// Theme. The head script sets data-theme before the stylesheet paints, so there is no flash;
+// this only flips it, remembers an explicit choice and keeps the browser chrome in step.
+const THEME_KEY='medup.theme'
+const isDark=()=>document.documentElement.dataset.theme==='dark'
+const themeIcon=()=>isDark()
+ ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>'
+ :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.4A8.6 8.6 0 1 1 10.6 3.5a6.8 6.8 0 0 0 9.9 9.9z"/></svg>'
+const themeLabel=()=>isDark()?'Switch to light theme':'Switch to dark theme'
+const themeButton=()=>`<button type="button" class="ghost themeToggle" id="theme" data-do="theme" aria-label="${themeLabel()}" title="${themeLabel()}">${themeIcon()}</button>`
+function setTheme(dark,remember){
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ if(remember)try{localStorage[THEME_KEY]=dark?'dark':'light'}catch(e){}
+ const b=$('#theme')
+ if(b){b.innerHTML=themeIcon();b.setAttribute('aria-label',themeLabel());b.title=themeLabel()}
+ const m=document.querySelector('meta[name="theme-color"]')
+ if(m)m.content=dark?'#0d1513':'#11675d'
+}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!localStorage[THEME_KEY])setTheme(e.matches,false)})}catch(e){}
 const syncButton=()=>!STATIC?'':user?`<button type="button" class="ghost" data-do="signout" title="Plan, sessions and settings save to your account">☁ Synced</button>`:`<button type="button" class="ghost" data-do="signin" title="Save your plan and sessions to your account">☁ Sign in to sync</button>`
 const keywords=t=>t.name.replace(/\(.*?\)/g,'').replace(/introduction to |normal |diseases of the /ig,'').split(/ and | & |,| - |;/)[0].trim().split(' ').slice(0,3).join(' ')
 function study(){
@@ -153,7 +171,7 @@ function render(){
  $('aside').innerHTML=`<div class="brand"><span class="mark">✚</span>MedUp</div><nav>${nav.map(([n,path],i)=>(i===0?'<small>My semester</small>':i===4?'<small>Learning</small>':i===8?'<small>Insights</small>':'')+`<a class="${route===routes[i]?'active':''}" href="#${routes[i]}">${icon(path)}${n}${i===4&&timer?' •':''}</a>`).join('')}</nav><div class="user"><b>AS</b><span><strong>Ahmed Sayed</strong>402 · Group B</span></div>`
  main.innerHTML=({today:home,planner,curriculum,exams,study,practice,review,library,progress})[route]()
  const headTools=$('main header .tools')
- if(headTools)headTools.insertAdjacentHTML('afterbegin',syncButton())
+ if(headTools){headTools.insertAdjacentHTML('afterbegin',syncButton());headTools.insertAdjacentHTML('beforeend',themeButton());setTheme(isDark(),false)}
  const board=$('#todayPlan')
  if(board)mount(board,{items:plan(),config:config(),topics,branches,duration,budget:remaining(),active:timer?.id,start:begin,
   completed:new Set(logs.filter(l=>l.day===today()).map(l=>l.topic)),
@@ -187,6 +205,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b||b.disabled)return
  const {do:op,id}=b.dataset
  if(op==='go')go(id)
+ if(op==='theme')setTheme(!isDark(),true)
  if(op==='start')begin(id)
  if(op==='resume'){if(!timer.start){timer.start=Date.now();storeTimer()}go('study')}
  if(op==='toggle'){timer={...timer,ms:elapsed(),start:timer.start?0:Date.now()};storeTimer();render()}

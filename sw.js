@@ -1,5 +1,5 @@
 // Offline shell for the static build. Network first, cache as the fallback.
-const VERSION = 'medup-4'
+const VERSION = 'medup-5'
 const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png']
 const DATA = ['./data/state.json', './data/lectures/index.json', './data/search.json']
