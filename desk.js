@@ -1,7 +1,7 @@
 import {libraryRoot,openLecture} from './reader.jsx'
 import {modules,credits,branches,mapping,today,shift,diff,sum,plannerState} from './planner.mjs'
 import {mount} from './tasks.jsx'
-import {staticMode,staticApi} from './static.js'
+import {staticMode,staticApi,cloudStart,cloudUser,watchAuth,sendCode,verifyCode,signOutCloud} from './static.js'
 'use strict'
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -28,7 +28,7 @@ const fmt=(d,opts={month:'short',day:'numeric'})=>new Date(d+'T12:00').toLocaleD
 const duration=m=>m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')
 const percent=(a,b)=>b?Math.round(a*100/b)+'%':'—'
 const rail=(a,b)=>`<div class="rail"><i style="width:${Math.min(100,100*a/(b||1))}%"></i></div>`
-let data,p,logs,topics,dates,plan,nextExams,config,remaining,route,active,query='',filter='',question,attempt,librarySeq=0,STATIC=false
+let data,p,logs,topics,dates,plan,nextExams,config,remaining,route,active,query='',filter='',question,attempt,librarySeq=0,STATIC=false,user=null
 let timer=JSON.parse(localStorage.medtimer||'null')
 let toastId
 function toast(t){$('#toast').textContent=t;clearTimeout(toastId);toastId=setTimeout(()=>$('#toast').textContent='',3500)}
@@ -94,6 +94,7 @@ function begin(id){
  if(timer&&timer.id!==id){toast('Finish the current session before switching topics.');return go('study')}
  const {name,b,m,subject,status,source,url,task}=plannedTopic(id);timer=timer||{id,start:Date.now(),ms:0,block:{id,name,b,m,subject,status,source,url,task}};storeTimer();go('study')
 }
+const syncButton=()=>!STATIC?'':user?`<button type="button" class="ghost" data-do="signout" title="Sessions save to your account">☁ Synced</button>`:`<button type="button" class="ghost" data-do="signin" title="Save sessions to your account">☁ Sign in to sync</button>`
 const keywords=t=>t.name.replace(/\(.*?\)/g,'').replace(/introduction to |normal |diseases of the /ig,'').split(/ and | & |,| - |;/)[0].trim().split(' ').slice(0,3).join(' ')
 function study(){
  const t=timer?.block||topicBy(timer?.id)||plan()[0]||topics[0]
@@ -151,6 +152,8 @@ function render(){
  route=routes.includes(location.hash.slice(1))?location.hash.slice(1):'today'
  $('aside').innerHTML=`<div class="brand"><span class="mark">✚</span>MedUp</div><nav>${nav.map(([n,path],i)=>(i===0?'<small>My semester</small>':i===4?'<small>Learning</small>':i===8?'<small>Insights</small>':'')+`<a class="${route===routes[i]?'active':''}" href="#${routes[i]}">${icon(path)}${n}${i===4&&timer?' •':''}</a>`).join('')}</nav><div class="user"><b>AS</b><span><strong>Ahmed Sayed</strong>402 · Group B</span></div>`
  main.innerHTML=({today:home,planner,curriculum,exams,study,practice,review,library,progress})[route]()
+ const headTools=$('main header .tools')
+ if(headTools)headTools.insertAdjacentHTML('afterbegin',syncButton())
  const board=$('#todayPlan')
  if(board)mount(board,{items:plan(),config:config(),topics,branches,duration,budget:remaining(),active:timer?.id,start:begin,
   completed:new Set(logs.filter(l=>l.day===today()).map(l=>l.topic)),
@@ -188,6 +191,8 @@ document.addEventListener('click',async e=>{
  if(op==='resume'){if(!timer.start){timer.start=Date.now();storeTimer()}go('study')}
  if(op==='toggle'){timer={...timer,ms:elapsed(),start:timer.start?0:Date.now()};storeTimer();render()}
  if(op==='close'){modal.close();if(route==='study')render()}
+ if(op==='signin')popup('Sync your desk',`<form id="signin"><label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><p>We email a six-digit code. Sign in with the same email on your phone and on your PC and both show the same sessions.</p><button class="primary">Email me a code</button></form>`)
+ if(op==='signout'){await signOutCloud();user=null;toast('Signed out. This device keeps its own copy.');render()}
  if(op==='settings')popup('Adjust plan',`<form id="settings"><label>Daily focus minutes<input type="number" min="10" max="900" required name="budget" value="${p.budget||360}"></label><p>Excludes university and breaks. The queue adjusts as you log work.</p><button class="primary">Update plan</button></form>`)
  if(op==='log'||op==='clinical')openLog(timer?.id||id,op==='clinical')
  if(op==='add')popup('Add a topic',`<form id="add"><label>Subject<select name="branch">${choices(branches,0)}</select></label><label>Topic<input name="name" required maxlength="160"></label><label>Source or pages<input name="source" maxlength="240"></label><button class="primary">Add to curriculum</button></form>`)
@@ -219,6 +224,18 @@ document.addEventListener('submit',async e=>{
  const f=e.target,v=Object.fromEntries(new FormData(f)),id=f.id
  if(id==='search'){query=v.q.trim();return results()}
  if(id==='pick')return begin(v.topic)
+ if(id==='signin'){
+  const email=v.email.trim()
+  try{await sendCode(email)}catch(err){toast(err.message);return}
+  popup('Enter your code',`<form id="verify"><input type="hidden" name="email" value="${esc(email)}"><label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" placeholder="123456"></label><p>Sent to ${esc(email)}. It can take a minute; check spam too.</p><button class="primary">Verify and sync</button></form>`)
+  return
+ }
+ if(id==='verify'){
+  try{await verifyCode(v.email,v.code)}catch(err){toast(err.message);return}
+  modal.close();user=cloudUser()
+  try{const d=await api('state');data=d;p=d.prefs||{};logs=d.logs||[];render();toast('Synced with your account')}catch(err){console.error(err)}
+  return
+ }
  if(id==='record'&&+v.right>+v.total){f.elements.right.setCustomValidity('Correct cannot exceed items tested');f.reportValidity();f.elements.right.setCustomValidity('');return}
  if(e.submitter)e.submitter.disabled=true
  try{
@@ -243,6 +260,7 @@ let renderedDate=today()
 setInterval(()=>{if(today()!==renderedDate&&!$('dialog[open]')&&['today','planner'].includes(route)){renderedDate=today();render()}},30000)
 ;(async()=>{
  STATIC=await staticMode()
+ if(STATIC){user=await cloudStart();watchAuth(u=>{user=u;if(data)render()})}
  if(STATIC&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
  try{
   const d=await api('state');data=d;p=d.prefs||{};logs=d.logs||[];render()
