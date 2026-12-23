@@ -26,13 +26,8 @@ export function watchAuth(cb) {
  cloud.auth.onAuthStateChange((_event, session) => { user = session?.user || null; cb(user) })
 }
 
-export async function sendCode(email) {
- const { error } = await cloud.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.href.split('#')[0] } })
- if (error) throw Error(error.message)
-}
-
-export async function verifyCode(email, token) {
- const { data, error } = await cloud.auth.verifyOtp({ email, token: String(token).trim(), type: 'email' })
+export async function signInPassword(email, password) {
+ const { data, error } = await cloud.auth.signInWithPassword({ email, password })
  if (error) throw Error(error.message)
  user = data.user
 }

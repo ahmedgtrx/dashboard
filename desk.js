@@ -1,7 +1,7 @@
 import {libraryRoot,openLecture} from './reader.jsx'
 import {modules,credits,branches,mapping,today,shift,diff,sum,plannerState} from './planner.mjs'
 import {mount} from './tasks.jsx'
-import {staticMode,staticApi,cloudStart,cloudUser,watchAuth,sendCode,verifyCode,signOutCloud} from './static.js'
+import {staticMode,staticApi,cloudStart,cloudUser,watchAuth,signInPassword,signOutCloud} from './static.js'
 'use strict'
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -191,7 +191,7 @@ document.addEventListener('click',async e=>{
  if(op==='resume'){if(!timer.start){timer.start=Date.now();storeTimer()}go('study')}
  if(op==='toggle'){timer={...timer,ms:elapsed(),start:timer.start?0:Date.now()};storeTimer();render()}
  if(op==='close'){modal.close();if(route==='study')render()}
- if(op==='signin')popup('Sync your desk',`<form id="signin"><label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><p>We email a six-digit code. Sign in with the same email on your phone and on your PC and both show the same sessions.</p><button class="primary">Email me a code</button></form>`)
+ if(op==='signin')popup('Sign in to sync',`<form id="signin"><label>Email<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><p>Sign in with the same email on your phone and on your PC and both show the same plan and sessions.</p><button class="primary">Sign in</button></form>`)
  if(op==='signout'){await signOutCloud();user=null;toast('Signed out. This device keeps its own copy.');render()}
  if(op==='settings')popup('Adjust plan',`<form id="settings"><label>Daily focus minutes<input type="number" min="10" max="900" required name="budget" value="${p.budget||360}"></label><p>Excludes university and breaks. The queue adjusts as you log work.</p><button class="primary">Update plan</button></form>`)
  if(op==='log'||op==='clinical')openLog(timer?.id||id,op==='clinical')
@@ -225,15 +225,10 @@ document.addEventListener('submit',async e=>{
  if(id==='search'){query=v.q.trim();return results()}
  if(id==='pick')return begin(v.topic)
  if(id==='signin'){
-  const email=v.email.trim()
-  try{await sendCode(email)}catch(err){toast(err.message);return}
-  popup('Enter your code',`<form id="verify"><input type="hidden" name="email" value="${esc(email)}"><label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" placeholder="123456"></label><p>Sent to ${esc(email)}. It can take a minute; check spam too.</p><button class="primary">Verify and sync</button></form>`)
-  return
- }
- if(id==='verify'){
-  try{await verifyCode(v.email,v.code)}catch(err){toast(err.message);return}
-  modal.close();user=cloudUser()
-  try{const d=await api('state');data=d;p=d.prefs||{};logs=d.logs||[];render();toast('Synced with your account')}catch(err){console.error(err)}
+  const b=e.submitter;if(b)b.disabled=true
+  try{await signInPassword(v.email.trim(),v.password)}catch(err){if(b)b.disabled=false;toast(err.message);return}
+  user=cloudUser();modal.close()
+  try{const d=await api('state');data=d;p=d.prefs||{};logs=d.logs||[];render();toast('Signed in. Your plan and sessions are up to date.')}catch(err){console.error(err)}
   return
  }
  if(id==='record'&&+v.right>+v.total){f.elements.right.setCustomValidity('Correct cannot exceed items tested');f.reportValidity();f.elements.right.setCustomValidity('');return}
