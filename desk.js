@@ -94,7 +94,7 @@ function begin(id){
  if(timer&&timer.id!==id){toast('Finish the current session before switching topics.');return go('study')}
  const {name,b,m,subject,status,source,url,task}=plannedTopic(id);timer=timer||{id,start:Date.now(),ms:0,block:{id,name,b,m,subject,status,source,url,task}};storeTimer();go('study')
 }
-const syncButton=()=>!STATIC?'':user?`<button type="button" class="ghost" data-do="signout" title="Sessions save to your account">☁ Synced</button>`:`<button type="button" class="ghost" data-do="signin" title="Save sessions to your account">☁ Sign in to sync</button>`
+const syncButton=()=>!STATIC?'':user?`<button type="button" class="ghost" data-do="signout" title="Plan, sessions and settings save to your account">☁ Synced</button>`:`<button type="button" class="ghost" data-do="signin" title="Save your plan and sessions to your account">☁ Sign in to sync</button>`
 const keywords=t=>t.name.replace(/\(.*?\)/g,'').replace(/introduction to |normal |diseases of the /ig,'').split(/ and | & |,| - |;/)[0].trim().split(' ').slice(0,3).join(' ')
 function study(){
  const t=timer?.block||topicBy(timer?.id)||plan()[0]||topics[0]
