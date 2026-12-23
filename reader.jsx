@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 function lines(body){
  return body.split(/\n\n+/).map((text,i)=>{
   const figure=text.match(/^!\[(.*)\]\((?:\.\.\/)+images\/([\w-]+\.png)\)$/s)
-  if(figure)return <figure key={i}><img loading="eager" src={'/figures/'+figure[2]} alt={figure[1]}/></figure>
+  if(figure)return <figure key={i}><img loading="eager" src={'./figures/'+figure[2]} alt={figure[1]}/></figure>
   if(text.startsWith('# '))return null
   if(/^#{2,6} /.test(text))return <h3 key={i}>{text.replace(/^#+ /,'')}</h3>
   if(text.startsWith('[RxFlow lecture]'))return null
@@ -67,7 +67,7 @@ export function libraryRoot(node,api){
   if(root!==instance)return
   records=rows
   instance.render(<Browser api={api} records={rows}/>)
- }).catch(()=>instance===root&&instance.render(<p>Unable to load the catalog. Restart MedUp.</p>))
+ }).catch(()=>instance===root&&instance.render(<p>Unable to load the lecture catalog. Run export-static.py on the PC.</p>))
 }
 export function openLecture(path,api){
  const record=records.find(r=>path.replaceAll('\\','/').endsWith('/'+r.path))

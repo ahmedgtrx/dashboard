@@ -1,6 +1,7 @@
 import {libraryRoot,openLecture} from './reader.jsx'
 import {modules,credits,branches,mapping,today,shift,diff,sum,plannerState} from './planner.mjs'
 import {mount} from './tasks.jsx'
+import {staticMode,staticApi} from './static.js'
 'use strict'
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -13,8 +14,7 @@ const nav=[
  ['Practice','M4 12l5 5L20 6M4 20h16'],
  ['Review','M4 10a8 8 0 1 1 1 7M3 4v7h7'],
  ['Library','M4 4v16M9 4v16m5-15 6 15'],
- ['Progress','M4 20V9m6 11V4m6 16v-7m5 7H2'],
- ['GPA & career','M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5m4-8v10']]
+ ['Progress','M4 20V9m6 11V4m6 16v-7m5 7H2']]
 const icon=path=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
 const routes=nav.map(([n])=>n.split(' ')[0].toLowerCase())
 const art=`<svg class="art" viewBox="0 0 570 290" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><linearGradient id="fade"><stop stop-color="#113f3b"/><stop offset="1" stop-color="#113f3b" stop-opacity="0"/></linearGradient><linearGradient id="sky" x2="0.2" y2="1"><stop stop-color="#15443f"/><stop offset="1" stop-color="#67a48b"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h570v290H0z"/><circle fill="#ffe3a4" cx="427" cy="108" r="54"/><path fill="#a6c1a2" d="M0 190Q145 200 301 115L425 175 570 90V290H0Z"/><path fill="#609983" d="M0 180Q128 106 284 171T570 123V290H0Z"/><path fill="#2f796b" d="M0 177Q180 90 338 210Q490 180 570 134V290H0Z"/><path fill="#15574f" d="M0 185Q135 142 333 224L570 175V290H0Z"/><path fill="#0b3432" d="M0 222Q260 319 570 186V290H0Z"/><path fill="#e2cd96" d="M213 290Q260 260 392 251T382 227Q324 220 404 204Q340 220 396 224Q520 243 403 257T310 290Z"/>${[0,1,2,3,4,5,6,7,8,9].map((x)=>`<path transform="translate(${570-x*11} ${212+x*4}) scale(${1.55-x*.11})" fill="#0b3432" d="M0 -68l-8 28h4l-9 24h5L-17 2H17L8-16h5L4-40h4Z"/>`).join('')}<path d="M294 69q8-4 14 3 4-9 12-9m6-14q5-2 10 2 3-5 8-5" stroke="#f4eac8" stroke-width="2" fill="none"/><path fill="url(#fade)" d="M0 0h350v290H0z"/></svg>`
@@ -28,11 +28,12 @@ const fmt=(d,opts={month:'short',day:'numeric'})=>new Date(d+'T12:00').toLocaleD
 const duration=m=>m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')
 const percent=(a,b)=>b?Math.round(a*100/b)+'%':'—'
 const rail=(a,b)=>`<div class="rail"><i style="width:${Math.min(100,100*a/(b||1))}%"></i></div>`
-let data,p,logs,topics,dates,plan,nextExams,config,remaining,route,active,query='',filter='',question,attempt,librarySeq=0
+let data,p,logs,topics,dates,plan,nextExams,config,remaining,route,active,query='',filter='',question,attempt,librarySeq=0,STATIC=false
 let timer=JSON.parse(localStorage.medtimer||'null')
 let toastId
 function toast(t){$('#toast').textContent=t;clearTimeout(toastId);toastId=setTimeout(()=>$('#toast').textContent='',3500)}
 async function api(path,obj){
+ if(STATIC)return staticApi(path,obj)
  const res=await fetch('/'+path,{headers:{'X-Desk':'402','Content-Type':'application/json'},...(obj?{method:'POST',body:JSON.stringify(obj)}:{})})
  if(!res.ok)throw Error('Request failed. Please check the local server.')
  return res.json()
@@ -61,7 +62,7 @@ function home(){
  const finished=topics.filter(t=>t.studied).length,ex=nextExams()
  return title('Hello, Ahmed',fmt(today(),{weekday:'long',month:'long',day:'numeric'})+' · Semester 402 · Group B',btn('Search library','go','library','')+btn('+ Log session','log',t?.id||topics[0].id,'primary'))+
  `<div class="hero">${art}<small>${t?'Up next &nbsp; / &nbsp; '+t.task:'Today’s plan'}</small><h2>${esc(t?.name||'Time to recharge')}</h2><p>${t?modules[t.m]+' · '+t.minutes+' min'+(t.days!==null&&t.days>=0?' · Assessment in '+t.days+' days':''):'No more blocks scheduled. You can still choose a topic.'}</p><div class="tools">${timer?btn('Resume session →','resume','','primary'):t?btn('Start session →','start',t.id,'primary'):btn('Browse topics','go','curriculum','primary')}${btn('Adjust plan','settings','','ghost')}</div></div>
- <div class="stats">${stat('Focus today',duration(done),rail(done,budget)+'Goal '+duration(budget))}${stat('Topics studied',finished+' / '+topics.length,rail(finished,topics.length)+'Includes filled notes')}${stat('Reviews due',topics.filter(t=>t.due&&t.due<=today()).length,'Scheduled from results')}${stat('Overall GPA',(data.points/data.hours).toFixed(2),'Semester aim · '+(p.target||3.8).toFixed(2))}</div>
+ <div class="stats">${stat('Focus today',duration(done),rail(done,budget)+'Goal '+duration(budget))}${stat('Topics studied',finished+' / '+topics.length,rail(finished,topics.length)+'Includes filled notes')}${stat('Reviews due',topics.filter(t=>t.due&&t.due<=today()).length,'Scheduled from results')}${stat('Library',(data.count||0).toLocaleString(),'Searchable passages')}</div>
  <div class="grid"><section class="card" id="todayPlan"></section>
  <div class="stack"><section class="card"><div class="between"><h2>Next exams</h2><a href="#exams">All →</a></div>${ex.slice(0,3).map(examRow).join('')||blank('No upcoming midterms.')}</section><section class="card"><h2>On campus</h2>${classes(today())}</section></div></div>`
 }
@@ -74,13 +75,12 @@ function topicRow(t){
 }
 function curriculum(){
  return title('Curriculum','Weeks 1–4 from School Brain. Filled notes count as studied. Check uncertain matches.',btn('+ Add topic','add','','primary'))+
- `<section class="card"><div class="between"><select id="filter"><option value="">All modules</option>${choices(modules,filter===''?-1:filter)}</select>${link('402 notes','https://app.notion.com/p/7750d7ff3b4782ddae7601cd01f61d9d')}</div>${topics.filter(t=>filter===''||t.m==filter).map(topicRow).join('')||blank('Add the first lecture for this module.')}</section>`
+ `<section class="card"><div class="between"><select id="filter"><option value="">All modules</option>${choices(modules,filter===''?-1:filter)}</select></div>${topics.filter(t=>filter===''||t.m==filter).map(topicRow).join('')||blank('Add the first lecture for this module.')}</section>`
 }
 function exams(){
  return title('Exams','RxFlow midterms · Snapshot from 22 Dec 2026 · Verify changes with the university',link('RxFlow','https://ahmedsayed.app/home.html?semester=402'))+
  `<section class="card"><div class="between"><h2>Upcoming deadlines</h2>${btn("Add deadline","deadline")}</div>${nextExams().map(examRow).join("")||blank("No upcoming assessments.")}</section><section class="card"><h2>Midterm dates</h2><p>Blank dates are unconfirmed. Add newly confirmed finals, practicals or assignments above.</p><form id="dates">${modules.map((n,m)=>{let ts=topics.filter(t=>t.m===m);return `<div class="row"><div class="grow"><h3>${n}</h3><p>${credits[m]||'1 pass/fail'} credits · ${ts.filter(t=>t.studied).length}/${ts.length} topics studied</p>${rail(ts.filter(t=>t.mastered).length,ts.length)}<p class="sub">${ts.filter(t=>t.mastered).length} mastered</p></div><input type="date" aria-label="${n}" name="m${m}" value="${dates[m]}"></div>`}).join('')}<button class="primary">Save dates</button></form></section>`
 }
-const notes=t=>data.notes[t.b]
 const selected=id=>timer?.id===id&&timer.block?timer.block:plannedTopic(id)
 const options=id=>[selected(id),...topics.filter(t=>t.id!==id)].filter(Boolean).map(t=>`<option value="${t.id}" ${t.id===id?'selected':''}>${esc(t.subject+' · '+t.name)}</option>`).join('')
 const elapsed=()=>timer?timer.ms+(timer.start?Date.now()-timer.start:0):0
@@ -100,7 +100,7 @@ function study(){
  return title('Study session',modules[t.m]+' · '+t.status,btn('Log result','log',t.id,'primary'))+
  `<div class="grid"><div class="stack"><section class="card"><small>${esc(t.subject)}</small><h2>${esc(t.name)}</h2><p class="result">${esc(t.source)}</p>
  ${timer?`<div class="time" id="clock"></div><div class="tools">${btn(timer.start?'Pause':'Resume','toggle')} ${btn('Finish & log','log',t.id,'primary')}</div>`:`<form id="pick"><select name="topic" aria-label="Choose topic">${options(t.id)}</select><button class="primary">Start timer</button></form>`}
- <div class="tools above">${notes(t)?link('My summary',notes(t).url):''}${t.url?link('Lecture record',t.url):''}${btn('Find material','find',keywords(t),'')}</div></section>
+ <div class="tools above">${t.url?link('Lecture record',t.url):''}${btn('Find material','find',keywords(t),'')}</div></section>
  <section class="card"><h2>Teach it back</h2><p>Close your notes. Explain the topic from memory, then check the missing points against the source.</p><p class="result">Tell Codex “Grill me on ${esc(t.name)} using my local MedUp index. Ask one question at a time, cite the source after I answer and flag anything unsupported.”</p>${btn('Copy study prompt','copy',t.id)}</section></div>
  <section class="card"><h2>Clinical practice</h2><p>Use an assigned case or a supervised station. Explain your reasoning out loud.</p>${['Present a focused history','Describe examination findings','Defend your differential','Justify the next investigation','Check management against your course source'].map(x=>`<div class="row">${x}</div>`).join('')}${btn('Log clinical practice','clinical',t.id,'ghost')}</section></div>`
 }
@@ -125,13 +125,13 @@ function review(){
  <div class="card"><h2>Open mistakes</h2>${gaps.map(l=>`<div class="row"><div class="grow"><small>${esc(l.kind)} · ${fmt(l.day)}</small><h3>${esc(topicBy(l.topic)?.name||l.name)}</h3><p class="result">${esc(l.note||'Recheck the missed items.')}</p>${l.qid?btn('Retry','retry',l.qid):btn('Review','start',l.topic)}${btn('Resolved','resolve',l.id,'ghost')}</div></div>`).join('')||blank('Errors and gaps you log will appear here.')}</div></div>`
 }
 function library(){
- return title('Library',data.count.toLocaleString()+' passages · RxFlow, notes and local material',link('Semester Drive','https://drive.google.com/drive/folders/1jhmlR5OYqgniS6A0STmVxHKMox4zi6ej'))+
- `<section class="card"><form id="search" style="display:flex"><input aria-label="Search material" placeholder="Search a topic, e.g. head trauma" class="grow" type="search" name="q" value="${esc(query)}" required maxlength="90"><button class="primary">Search</button></form><p class="above">Search uses all entered words. Verify OCR, incomplete excerpts and personal notes against the original.</p><div id="results"></div></section><section id="lectures" class="card above"></section><div class="card above"><h2>My 402 notes</h2><div class="tools above">${data.notes.map(n=>link(esc(n.name),n.url)).join(' ')}</div></div>`
+ return title('Library',data.count.toLocaleString()+' passages · RxFlow, notes and local material')+
+ `<section class="card"><form id="search" style="display:flex"><input aria-label="Search material" placeholder="Search a topic, e.g. head trauma" class="grow" type="search" name="q" value="${esc(query)}" required maxlength="90"><button class="primary">Search</button></form><p class="above">Search uses all entered words. Verify OCR, incomplete excerpts and personal notes against the original.</p><div id="results"></div></section><section id="lectures" class="card above"></section>`
 }
 async function results(){
  const seq=++librarySeq,rs=await api('search?q='+encodeURIComponent(query))
  if(!$('#results')||seq!==librarySeq)return
- $('#results').innerHTML=rs.map(r=>`<div class="row"><div class="grow"><small>${esc(r.ref)}</small><h3>${esc(r.title)}</h3><p class="result">${esc(r.excerpt)}</p><div class="tools">${btn('Read passage','passage',r.rowid)}${r.link.endsWith('.md')&&r.link.includes('RxFlow')?btn('Open lecture','lecture',r.link,'ghost'):r.link.startsWith('https://')?link('Source',r.link):btn('Copy file path','path',r.link,'ghost')}</div></div></div>`).join('')||blank('No match. Try fewer words or open the semester folder.')
+ $('#results').innerHTML=rs.map(r=>`<div class="row"><div class="grow"><small>${esc(r.ref)}</small><h3>${esc(r.title)}</h3><p class="result">${esc(r.excerpt)}</p><div class="tools">${btn('Read passage','passage',r.rowid)}${r.link.endsWith('.md')?btn('Open lecture','lecture',r.link,'ghost'):r.link.startsWith('https://')?link('Source',r.link):r.link?btn('Copy file path','path',r.link,'ghost'):''}</div></div></div>`).join('')||blank('No match. Try fewer words or open the semester folder.')
 }
 function progress(){
  const week=Array.from({length:7},(_,i)=>shift(i-6))
@@ -145,29 +145,18 @@ function progress(){
  <details class="card above"><summary>Earlier School Brain sessions · ${(data.history||[]).length} entries · ${duration(sum(data.history||[],'Minutes'))}</summary>${(data.history||[]).slice().sort((a,b)=>b.day.localeCompare(a.day)).map(h=>`<div class="row"><div class="grow">${esc(h.Session)} · ${fmt(h.day)}</div>${badge(duration(h.Minutes))}</div>`).join('')}</details>
  <div class="card above"><h2>Recent activity</h2>${logs.slice(-20).reverse().map(l=>`<div class="row"><div class="grow"><h3>${esc(l.name)}</h3><p>${fmt(l.day)} · ${esc(l.mode)} · ${duration(l.minutes)}</p></div>${badge(l.total?l.right+'/'+l.total:'Logged')}</div>`).join('')||blank('Start a session to see your history.')}</div>`
 }
-function gpa(){
- return title('GPA & career','MUST · Transcript snapshot · 22 December 2026')+
- `<div class="stats">${stat('Overall GPA',(data.points/data.hours).toFixed(3))}${stat('Graded hours',data.hours)}${stat('Earned hours',data.earned)}${stat('Quality points',data.points)}</div>
- <div class="two"><section class="card"><h2>What if?</h2><p>Adjust your average for all remaining graded courses.</p><form class="above" id="forecast"><label>Average GPA<input id="average" type="range" min="0" max="4" step=".01" value="${p.target||3.8}"></label><label>Remaining graded hours, including 402<input id="hours" type="number" min="22" max="100" value="64"></label></form><div id="projection"></div><p class="above">64 hours is provisional. Semester 402 has 22 graded hours. No grade replacements assumed.</p></section>
- <section class="card"><h2>Specialty planning</h2><p class="above">Track overall results and specialty marks separately. Confirm graduation percentage, rank, improvement rules and local residency criteria before relying on a cutoff.</p><div class="stack above">${link('Questions for later','https://app.notion.com/p/43e0d7ff3b478157975de6bd6b82ea41')}${link('MUST transcript','https://b9ss.must.edu.eg/StudentSelfService/ssb/academicTranscript')}${link('School Brain','https://app.notion.com/p/4310d7ff3b4781c494bac1ac7961c895')}</div></section></div>`
-}
-function forecast(){
- const h=+$('#hours').value,v=+$('#average').value
- $('#projection').innerHTML=h<22||h>100?'Enter 22–100 hours.':`<div class="row">Average <b>${v.toFixed(2)}</b></div><div class="row">After 402 <b>${((data.points+22*v)/(data.hours+22)).toFixed(3)}</b></div><div class="row">At graduation <b>${((data.points+h*v)/(data.hours+h)).toFixed(3)}</b></div><p class="above">Average needed to reach 3.00 · ${((3*(data.hours+h)-data.points)/h).toFixed(3)}</p>`
-}
 function render(){
  mount(null)
  ;({topics,dates,plan,nextExams,config,remaining}=plannerState({...data,prefs:p,logs}))
  route=routes.includes(location.hash.slice(1))?location.hash.slice(1):'today'
  $('aside').innerHTML=`<div class="brand"><span class="mark">✚</span>MedUp</div><nav>${nav.map(([n,path],i)=>(i===0?'<small>My semester</small>':i===4?'<small>Learning</small>':i===8?'<small>Insights</small>':'')+`<a class="${route===routes[i]?'active':''}" href="#${routes[i]}">${icon(path)}${n}${i===4&&timer?' •':''}</a>`).join('')}</nav><div class="user"><b>AS</b><span><strong>Ahmed Sayed</strong>402 · Group B</span></div>`
- main.innerHTML=({today:home,planner,curriculum,exams,study,practice,review,library,progress,gpa})[route]()
+ main.innerHTML=({today:home,planner,curriculum,exams,study,practice,review,library,progress})[route]()
  const board=$('#todayPlan')
  if(board)mount(board,{items:plan(),config:config(),topics,branches,duration,budget:remaining(),active:timer?.id,start:begin,
   completed:new Set(logs.filter(l=>l.day===today()).map(l=>l.topic)),
   save:next=>save({dayPlan:next?{...next,nextDay:shift(1)}:null})})
  libraryRoot($('#lectures'),api)
  if(route==='library'&&query)results()
- if(route==='gpa')forecast()
  tick()
 }
 function go(r){if(route===r)render();else location.hash=r}
@@ -199,7 +188,7 @@ document.addEventListener('click',async e=>{
  if(op==='resume'){if(!timer.start){timer.start=Date.now();storeTimer()}go('study')}
  if(op==='toggle'){timer={...timer,ms:elapsed(),start:timer.start?0:Date.now()};storeTimer();render()}
  if(op==='close'){modal.close();if(route==='study')render()}
- if(op==='settings')popup('Adjust plan',`<form id="settings"><label>Daily focus minutes<input type="number" min="10" max="900" required name="budget" value="${p.budget||360}"></label><label>Semester GPA target<input type="number" min="1" max="4" step=".01" name="target" required value="${p.target||3.8}"></label><p>Excludes university and breaks. The queue adjusts as you log work.</p><button class="primary">Update plan</button></form>`)
+ if(op==='settings')popup('Adjust plan',`<form id="settings"><label>Daily focus minutes<input type="number" min="10" max="900" required name="budget" value="${p.budget||360}"></label><p>Excludes university and breaks. The queue adjusts as you log work.</p><button class="primary">Update plan</button></form>`)
  if(op==='log'||op==='clinical')openLog(timer?.id||id,op==='clinical')
  if(op==='add')popup('Add a topic',`<form id="add"><label>Subject<select name="branch">${choices(branches,0)}</select></label><label>Topic<input name="name" required maxlength="160"></label><label>Source or pages<input name="source" maxlength="240"></label><button class="primary">Add to curriculum</button></form>`)
  if(op==='deadline')popup('Add deadline',`<form id="deadline"><label>Module<select name="m">${choices(modules,0)}</select></label><label>Assessment or assignment<input name="type" required maxlength="60"></label><label>Due date<input name="d" type="date" min="${today()}" required></label><button class="primary">Add deadline</button></form>`)
@@ -225,7 +214,6 @@ document.addEventListener('change',e=>{
  if(e.target.id==='filter'){filter=e.target.value;render()}
  if(e.target.id==='category'){let qs=data.bank.filter(q=>!q.needsImage);question=qs.find(q=>q.topic===[...new Set(qs.map(x=>x.topic))][e.target.value]);attempt=null;render()}
 })
-document.addEventListener('input',e=>{if(e.target.closest('#forecast'))forecast()})
 document.addEventListener('submit',async e=>{
  e.preventDefault()
  const f=e.target,v=Object.fromEntries(new FormData(f)),id=f.id
@@ -235,7 +223,7 @@ document.addEventListener('submit',async e=>{
  if(e.submitter)e.submitter.disabled=true
  try{
   if(id==='deadline')await save({events:[...(p.events||[]),{...v,m:+v.m}]})
-  if(id==='settings')await save({budget:+v.budget,target:+v.target})
+  if(id==='settings')await save({budget:+v.budget})
   if(id==='dates')await save({dates:modules.map((_,i)=>v['m'+i])})
   if(id==='add'){filter='';await save({extra:[...(p.extra||[]),{id:crypto.randomUUID(),subject:branches[v.branch],name:v.name,source:v.source,week:'Added',studied:false}]})}
   if(id==='record'){
@@ -247,11 +235,20 @@ document.addEventListener('submit',async e=>{
   toast('Saved locally')
  }finally{if(e.submitter)e.submitter.disabled=false}
 })
-window.addEventListener('unhandledrejection',e=>{console.error(e.reason);toast('Could not complete that action. Check the local server.')})
+window.addEventListener('unhandledrejection',e=>{console.error(e.reason);toast('Could not complete that action. '+(STATIC?'Check your connection and try again.':'Check the local server.'))})
 window.addEventListener('hashchange',()=>{modal.close();render();window.scrollTo(0,0)})
 modal.addEventListener('cancel',()=>{if(route==='study')render()})
 setInterval(tick,1000)
 let renderedDate=today()
 setInterval(()=>{if(today()!==renderedDate&&!$('dialog[open]')&&['today','planner'].includes(route)){renderedDate=today();render()}},30000)
-api('state').then(d=>{data=d;p=d.prefs;logs=d.logs;render()})
+;(async()=>{
+ STATIC=await staticMode()
+ if(STATIC&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ try{
+  const d=await api('state');data=d;p=d.prefs||{};logs=d.logs||[];render()
+ }catch(err){
+  console.error(err)
+  main.innerHTML='<p class="blank">The study data could not be loaded. On the PC, run export-static.py in this folder, then push again.</p>'
+ }
+})()
 

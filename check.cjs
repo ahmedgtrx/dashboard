@@ -51,7 +51,7 @@ await page.waitForTimeout(250)
 assert.equal((await names())[0],before[0])
 for(let width of [1380,390]){
  await page.setViewportSize({width,height:845})
- for(let name of ['planner','curriculum','exams','study','practice','review','library','progress','gpa','today']){
+ for(let name of ['planner','curriculum','exams','study','practice','review','library','progress','today']){
   await route(name);console.log(width,name,await page.locator('h1').innerText())
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow '+name)
  }
@@ -94,7 +94,6 @@ await page.keyboard.press('Escape')
 await route('practice');await button('answer');await page.waitForSelector('.choice.good');await button('next')
 await route('curriculum');await button('add');await page.fill('[name=name]','QA lecture');await click('#add button');await page.waitForSelector('text=QA lecture')
 await page.reload();await page.waitForSelector('text=QA lecture')
-await route('gpa');await page.waitForSelector('#projection b')
 assert.equal(errors.length,0)
 console.log('PASS')
 }finally{await browser.close()}

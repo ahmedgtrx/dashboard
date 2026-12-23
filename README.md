@@ -18,6 +18,20 @@ The base snapshot covers weeks 1–4. Notion history is separate from graded pra
 
 Place additional authorized PDF, TXT, Markdown, VTT, SRT or media files under %LOCALAPPDATA%\MedUp\Materials. Run **Refresh library.cmd** and reload the page. This rebuilds the local index from G:\rx_flow\content\402, the saved Notion snapshot, E:\study\books, E:\study\402 vids and Materials. Media are indexed by title only. OCR uses installed English Tesseract. Check symbols, numbers and charts against the original pages. Refresh preserves logged sessions.
 
+## Static build for the phone
+
+The dashboard also runs with no server, straight from GitHub Pages. `python export-static.py` writes the data it needs into `data/` and `figures/`:
+
+- `data/state.json` holds topics, exams, timetable, preferences, logged results and the question bank. Writes made on the phone (preferences, logged sessions) stay in that browser's localStorage; export again to fold them into the PC copy by hand.
+- `data/lectures/index.json` is the catalog and `data/lectures/<id>.json` holds one Markdown lecture each. `figures/` holds the PNGs they reference.
+- `data/search.json` is the same passages medup.py indexes, searched in the browser because SQLite FTS5 does not run there.
+
+Left out on purpose: grades, GPA and quality points, the Notion page links, the Drive folder link and the MUST transcript link. The page therefore has no GPA screen. The export never writes to study.sqlite; it rebuilds the index in a throwaway copy.
+
+Publishing: run the export, then commit `data/`, `figures/`, `app.js` and the manifest, and push. Turn on Pages for the repository root. The site is then at `https://<user>.github.io/dashboard/` and installs to a home screen from Safari (Share, Add to Home Screen) or Chrome (Install app).
+
+The page checks for `data/state.json` on load: if it is there the static data layer and service worker take over, otherwise the local server is used exactly as before.
+
 ## Companion commands
 
 - `python medup.py context` shows today's campus commitments and the most recent results.
