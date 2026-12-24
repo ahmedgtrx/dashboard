@@ -7,6 +7,11 @@ Run once, from this folder, on the PC that holds %LOCALAPPDATA%\\MedUp:
 Then commit and push. The private study.sqlite is never modified: the index is
 rebuilt in a throwaway copy, and grades, GPA figures and the Notion/Drive/MUST
 links are left out on the way out.
+
+The repository is public, so his own study record stays out of the export too:
+the logged sessions (including the note text), the Notion history and the day
+plan are not written, and neither are the passages taken from his Notion notes.
+Pass --with-notes only for a private build that never leaves this PC.
 """
 import json, re, shutil, sqlite3, sys, tempfile
 from pathlib import Path
@@ -16,7 +21,7 @@ import rx402
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / 'data'
-DROP_PASSAGES = '--no-notes' in sys.argv
+WITH_NOTES = '--with-notes' in sys.argv   # opt in; the public build never carries them
 
 # Anything matching these is never written to the public build.
 PRIVATE = ('app.notion.com', 'notion.so', 'notion.com', 'drive.google.com', 'b9ss.must.edu.eg')
@@ -79,6 +84,12 @@ def main():
     for key in ('points', 'hours', 'earned', 'notes'):   # grades, GPA and Notion notes
         state.pop(key, None)
     state['prefs'].pop('target', None)                   # GPA aim
+    if not WITH_NOTES:
+        # His own study record: the app reads these from the database when he is signed in,
+        # and shows nothing when he is not. The public copy must not carry them.
+        for key in ('logs', 'history'):
+            state.pop(key, None)
+        state['prefs'].pop('dayPlan', None)
     state = scrub(state, dropped)
 
     # 2. Lectures and their Markdown.
@@ -107,7 +118,7 @@ def main():
     passages, skipped = [], 0
     for row in rows:
         link = lecture_link(row['link'])
-        if DROP_PASSAGES and row['ref'].startswith('Notion'):
+        if not WITH_NOTES and row['ref'].startswith('Notion'):
             skipped += 1
             continue
         passages.append(dict(id=len(passages) + 1, title=row['title'], ref=row['ref'],
@@ -127,8 +138,8 @@ def main():
             if local in text:
                 raise SystemExit('Local path still present in ' + str(path) + ' · ' + local)
 
-    print('data/state.json', len(state['topics']), 'topics,', len(state['logs']), 'logged sessions,',
-          len(state['bank']), 'questions')
+    print('data/state.json', len(state['topics']), 'topics,', len(state['bank']), 'questions'
+          + ('' if WITH_NOTES else ', log and history left out'))
     print('data/lectures/', len(records), 'lectures')
     print('figures/', copied, 'figures' + (', ' + str(missing) + ' missing' if missing else ''))
     print('data/search.json', len(passages), 'passages,', round(size / 1024), 'KB'

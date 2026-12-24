@@ -177,7 +177,7 @@ export async function staticApi(path, obj) {
   const local = { prefs: get('prefs', {}), logs: get('logs', []) }
   let shared = { prefs: {}, logs: [] }
   if (user) { try { shared = await cloudRead() } catch (err) { console.warn(err) } }
-  const known = new Set(doc.logs.map(l => l.id))
+  const known = new Set((doc.logs || []).map(l => l.id))   // the public export carries no log at all
   const extra = local.logs.filter(l => !known.has(l.id))
   const seen = new Set(extra.map(l => l.id))
   const prefs = { ...doc.prefs, ...local.prefs, ...shared.prefs }
@@ -185,7 +185,7 @@ export async function staticApi(path, obj) {
   return {
    ...doc,
    prefs,
-   logs: [...doc.logs, ...extra, ...shared.logs.filter(l => !known.has(l.id) && !seen.has(l.id))]
+   logs: [...(doc.logs || []), ...extra, ...shared.logs.filter(l => !known.has(l.id) && !seen.has(l.id))]
   }
  }
  if (path === 'lectures') return lectures || (lectures = await load('./data/lectures/index.json'))
