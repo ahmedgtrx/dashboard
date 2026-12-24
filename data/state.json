@@ -387,63 +387,6 @@
   "",
   ""
  ],
- "history": [
-  {
-   "day": "2026-12-01",
-   "Minutes": 90,
-   "Session": "Study - pre-lecture (GYN bleeding, endocrine)"
-  },
-  {
-   "day": "2026-12-03",
-   "Minutes": 90,
-   "Session": "Ped round"
-  },
-  {
-   "day": "2026-12-09",
-   "Minutes": 28,
-   "Session": "Thyroid part 2 and parathyroid"
-  },
-  {
-   "day": "2026-11-30",
-   "Minutes": 62,
-   "Session": "Study - Growth and Development"
-  },
-  {
-   "day": "2026-12-03",
-   "Minutes": 166,
-   "Session": "Bleeding in early pregnancy study"
-  },
-  {
-   "day": "2026-11-30",
-   "Minutes": 12,
-   "Session": "Paeds Growth & Development"
-  },
-  {
-   "day": "2026-12-09",
-   "Minutes": 79,
-   "Session": "Thyroid part 2 and parathyroid"
-  },
-  {
-   "day": "2026-11-30",
-   "Minutes": 54,
-   "Session": "Paeds Growth & Development (active recall in Notion)"
-  },
-  {
-   "day": "2026-12-09",
-   "Minutes": 29,
-   "Session": "Thyroid part 2 and parathyroid"
-  },
-  {
-   "day": "2026-12-03",
-   "Minutes": 121,
-   "Session": "Discussion review"
-  },
-  {
-   "day": "2026-12-11",
-   "Minutes": 180,
-   "Session": "Breast surgery videos with Dr. Motaz, self-reported about 3h"
-  }
- ],
  "classes": [
   {
    "kind": "lecture",
@@ -591,7 +534,6 @@
   }
  ],
  "prefs": {},
- "logs": [],
  "bank": [
   {
    "id": "qac8be8c5",
@@ -10358,5 +10300,5 @@
    "importance": 0
   }
  ],
- "count": 10525
+ "count": 10305
 }
