@@ -1,0 +1,55 @@
+{
+  "files": [
+    {
+      "file": "app.js",
+      "sha256": "67abf559365418c3bb7bf75af3b6608639d5a0ac6ee451cda16662c24295482e",
+      "bytes": 337840
+    },
+    {
+      "file": "data/lectures/index.json",
+      "sha256": "b51489a8bd6739632b8d5f11660924026c2b2c9b40f7eb48b1a75dec200e340a",
+      "bytes": 17167
+    },
+    {
+      "file": "data/state.json",
+      "sha256": "e43d302bbb54c36f0342c9ef07a9eb72d1eca47955ad36cf5b0b38e95dbb2f89",
+      "bytes": 9654
+    },
+    {
+      "file": "icons/apple-touch-icon.png",
+      "sha256": "3269fc15070c4dd838ece384a11ac0e785983e95d8d155d6573606fa63ef685a",
+      "bytes": 696
+    },
+    {
+      "file": "icons/icon-192.png",
+      "sha256": "1b617804de203f06a24e4352b1b2c77856c6207da81bd99485d987047cb968ba",
+      "bytes": 736
+    },
+    {
+      "file": "icons/icon-512.png",
+      "sha256": "84d7047b7e37cb098f90fba936c7f678fbf714cbb795b6e7f6ebc74f1aa8cece",
+      "bytes": 2485
+    },
+    {
+      "file": "icons/icon-maskable-512.png",
+      "sha256": "55fa4a92a639400f588f1745d4e4d5e5aba9ef267cd02147a63499abbfc18a4f",
+      "bytes": 2503
+    },
+    {
+      "file": "index.html",
+      "sha256": "4ee3f3f6673b11e662e11804b264973f8007718f02b28223e9e47f74d04b923d",
+      "bytes": 1487
+    },
+    {
+      "file": "manifest.json",
+      "sha256": "2c4b1b709343561627ed086b5b05ee735bacd31f061e4f54ccb60d07a0ec9143",
+      "bytes": 542
+    },
+    {
+      "file": "style.css",
+      "sha256": "0f461769afd48ee9d666ee49c4ca06512570a2c1b6dbebf2fb4cb3aaf8abd75e",
+      "bytes": 12534
+    }
+  ],
+  "total": 385644
+}

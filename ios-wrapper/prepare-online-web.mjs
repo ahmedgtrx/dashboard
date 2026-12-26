@@ -1,0 +1,13 @@
+import {cpSync,mkdirSync,readFileSync,writeFileSync,rmSync,readdirSync,statSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {createHash} from 'node:crypto';
+const here=resolve(import.meta.dirname),source=resolve(process.env.MEDUP_CLOUD_SOURCE||join(here,'../dashboard-cloud-migration'));
+const {build}=await import(resolve(source,'node_modules/esbuild/lib/main.js'));
+const target=join(here,'online-www');rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});
+const dist=join(source,'dist-cloudflare');for(const entry of ['index.html','style.css','manifest.json','icons','data'])cpSync(join(dist,entry),join(target,entry),{recursive:true});
+const state=JSON.parse(readFileSync(join(target,'data/state.json'),'utf8'));
+if(state.bank.length||state.topics.some(t=>t.studied)||Object.keys(state.prefs||{}).length||state.logs||state.history)throw Error('Private progress or question bank in native build');
+await build({entryPoints:[resolve(source,'desk.js')],bundle:true,minify:true,legalComments:'inline',outfile:resolve(target,'app.js'),define:{__MEDUP_CLOUDFLARE__:'true',__MEDUP_NATIVE__:'true'},plugins:[{name:'medup-native-transport',setup(b){b.onResolve({filter:/^\.\/static\.js$/},()=>({path:resolve(source,'static-cloudflare.js')}));b.onResolve({filter:/^\.\/native-transport\.mjs$/},()=>({path:resolve(here,'native/native-transport.mjs')}));}}]});
+const html=readFileSync(join(target,'index.html'),'utf8');writeFileSync(join(target,'index.html'),html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' data: https:; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; connect-src \'self\'; frame-src https://www.youtube-nocookie.com; object-src \'none\'; base-uri \'none\'">'));
+const files=[];function scan(dir){for(const name of readdirSync(dir)){const path=join(dir,name);if(statSync(path).isDirectory())scan(path);else{const bytes=readFileSync(path);if(/\.(json|html|js|css)$/.test(path)&&/supabase\.co|sb_publishable_|https:\/\/t\.me\/c\//.test(bytes.toString()))throw Error('Unexpected legacy endpoint/private link');files.push({file:path.slice(target.length+1),sha256:createHash('sha256').update(bytes).digest('hex'),bytes:bytes.length})}}}scan(target);
+writeFileSync(join(here,'online-www.manifest.json'),JSON.stringify({files:files.sort((a,b)=>a.file.localeCompare(b.file)),total:files.reduce((n,f)=>n+f.bytes,0)},null,2));console.log('Verified sanitized native web bundle files='+files.length+', no private history/questions/credentials.');

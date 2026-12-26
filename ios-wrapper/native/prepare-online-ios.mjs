@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'..');
+const swift=resolve(root,'ios/App/App/AppDelegate.swift');
+const storyboard=resolve(root,'ios/App/App/Base.lproj/Main.storyboard');
+let source=readFileSync(swift,'utf8');if(!source.includes('class AppDelegate')||source.includes('MedUpTransportPlugin'))throw Error('Unexpected iOS template; use fresh checkout');
+source+='\n'+readFileSync(resolve(root,'native/MedUpTransport.swift'),'utf8');writeFileSync(swift,source);
+let board=readFileSync(storyboard,'utf8');const expected='customClass="CAPBridgeViewController" customModule="Capacitor"';if(!board.includes(expected))throw Error('Unexpected storyboard; review generated template');
+board=board.replace(expected,'customClass="MedUpBridgeViewController" customModule="App" customModuleProvider="target"');writeFileSync(storyboard,board);
+console.log('Native MedUp bridge registered in generated Xcode template.');

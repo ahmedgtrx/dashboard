@@ -1,4 +1,4 @@
-name: Build unsigned MedUp iOS staging app
+name: Build unsigned MedUp online iOS staging app
 on:
   push:
     branches: [ native-ios-scratch ]
@@ -14,13 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build unsigned device app
+      - name: Build unsigned online device app
         working-directory: ios-wrapper
-        run: bash build-unsigned-ios.sh
+        run: bash build-unsigned-online-ios.sh
       - name: Retain sanitized unsigned IPA for sideload
         uses: actions/upload-artifact@v4
         with:
-          name: MedUp-unsigned-device-IPA
-          path: ios-wrapper/build/MedUp-unsigned.ipa
+          name: MedUp-online-unsigned-device-IPA
+          path: ios-wrapper/build/MedUp-online-unsigned.ipa
           if-no-files-found: error
           retention-days: 1
