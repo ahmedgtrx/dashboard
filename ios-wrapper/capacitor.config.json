@@ -1,0 +1,11 @@
+{
+  "appId": "app.ahmedsayed.medup",
+  "appName": "MedUp",
+  "webDir": "www",
+  "server": {
+    "hostname": "localhost",
+    "iosScheme": "capacitor",
+    "cleartext": false
+  },
+  "ios": { "contentInset": "always" }
+}
